@@ -17,7 +17,7 @@ import axios from 'axios';
 // client.
 const baseURL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '') ||
-  'http://localhost:8000/api';
+  'http://localhost:4000/api';
 
 // Create a dedicated axios instance.  Setting a timeout prevents
 // requests from hanging indefinitely.

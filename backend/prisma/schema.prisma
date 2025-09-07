@@ -9,10 +9,15 @@ datasource db {
 
 model User {
   id        Int      @id @default(autoincrement())
+  username  String   @unique
   name      String
   email     String   @unique
-  password  String?
+  password  String
+  role      String   @default("admin")
+  isActive  Boolean  @default(true)
+  lastLogin DateTime?
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   posts  BlogPost[] // posts escritos por el usuario
   photos GalleryPhoto[] // fotos subidas por el usuario (inverse en GalleryPhoto.author)
@@ -87,3 +92,73 @@ model ContactMessage {
   read      Boolean  @default(false)
   ip        String?
 }
+
+model Event {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?
+  venue       String
+  address     String?
+  date        DateTime
+  time        String?
+  price       String?
+  ticketUrl   String?
+  imageUrl    String?
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model MusicSet {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?
+  genre       String?
+  duration    String?
+  releaseDate DateTime?
+  soundcloudUrl String?
+  mixcloudUrl   String?
+  youtubeUrl    String?
+  spotifyUrl    String?
+  downloadUrl   String?
+  imageUrl      String?
+  published     Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  tracks Track[]
+}
+
+model Track {
+  id        Int      @id @default(autoincrement())
+  title     String
+  artist    String
+  duration  String?
+  position  Int?
+  setId     Int
+  set       MusicSet @relation(fields: [setId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model Testimonial {
+  id        Int      @id @default(autoincrement())
+  name      String
+  role      String?
+  company   String?
+  content   String
+  rating    Int?     // 1-5 stars
+  imageUrl  String?
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+
+model SiteConfig {
+  id          Int      @id @default(autoincrement())
+  key         String   @unique
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt
+}
+
