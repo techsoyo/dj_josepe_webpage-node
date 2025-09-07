@@ -1,15 +1,27 @@
-import { redirect } from 'next/navigation';
+'use client';
+
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 /**
- * IndexPage acts solely as a redirect to the dedicated home route.
- * Keeping the home page at `/home` simplifies navigation handling in the
- * Navbar and mirrors the requested structure where the landing page is
- * accessed from the index.
+ * Root page - Redirige automáticamente a /home
  */
-export default function IndexPage() {
-  // Immediately redirect to the home page when the index route is visited.
-  redirect('/home');
-  // Although redirect() ends the request, returning null satisfies the
-  // React component signature.
-  return null;
+export default function RootPage() {
+  const router = useRouter();
+
+  useEffect(() => {
+    // Redirigir inmediatamente a /home
+    router.replace('/home');
+  }, [router]);
+
+  return (
+    <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '100vh' }}>
+      <div className="text-center">
+        <div className="spinner-border text-warning" role="status">
+          <span className="visually-hidden">Cargando...</span>
+        </div>
+        <p className="mt-3 text-light">Redirigiendo a DJ Josepe...</p>
+      </div>
+    </div>
+  );
 }

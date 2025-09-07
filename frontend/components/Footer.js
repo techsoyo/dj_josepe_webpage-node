@@ -45,7 +45,7 @@ export default function Footer() {
 
   return (
     <motion.footer
-      className="py-4 bg-dark text-light fixed-bottom"
+      className="py-2 text-light fixed-bottom"
       initial={{ y: 100, opacity: 0 }}
       animate={{
         y: isVisible ? 0 : 100,
@@ -53,10 +53,13 @@ export default function Footer() {
       }}
       transition={{ duration: 0.3, ease: "easeInOut" }}
       style={{
-        background: 'linear-gradient(135deg, rgba(26, 26, 26, 0.95) 0%, rgba(45, 45, 45, 0.95) 100%)',
+        background: 'rgb(8, 8, 8) !important',
         backdropFilter: 'blur(10px)',
-        borderTop: '1px solid rgba(255, 193, 7, 0.3)',
-        zIndex: 999
+        borderTop: '1px solid rgba(255, 255, 255, 0.3)',
+        zIndex: 999,
+        maxHeight: '10vh',
+        overflowY: 'auto',
+        color: 'white'
       }}
     >
       <div className="container">
@@ -80,7 +83,7 @@ export default function Footer() {
               </a>
             </div>
             <div className="mb-1">
-              <i className="fab fa-whatsapp me-2 text-warning"></i>
+              <i className="fab fa-whatsapp me-2 taext-warning"></i>
               <a href="https://wa.me/34123456789" className="text-light text-decoration-none small" target="_blank" rel="noopener noreferrer">
                 WhatsApp
               </a>
@@ -124,13 +127,22 @@ export default function Footer() {
                 <i className="fab fa-facebook-f"></i>
               </motion.a>
               <motion.a
-                href="https://www.instagram.com/"
+                href="https://www.instagram.com/josemiguelserra"
                 className="me-3 text-warning"
                 aria-label="Instagram"
                 whileHover={{ scale: 1.2, color: '#E4405F' }}
                 transition={{ duration: 0.2 }}
               >
                 <i className="fab fa-instagram"></i>
+              </motion.a>
+              <motion.a
+                href="https://linktr.ee/josemiguelserra"
+                className="me-3 text-warning"
+                aria-label="Linktree"
+                whileHover={{ scale: 1.2, color: '#39E09B' }}
+                transition={{ duration: 0.2 }}
+              >
+                <i className="fas fa-link"></i>
               </motion.a>
               <motion.a
                 href="https://twitter.com/"
@@ -175,6 +187,7 @@ export default function Footer() {
           background-size: 400% 400%;
           animation: gradientShift 3s ease-in-out infinite;
         }
+          
 
         @keyframes gradientShift {
           0%, 100% { background-position: 0% 50%; }
@@ -186,9 +199,9 @@ export default function Footer() {
             text-align: center;
           }
           
-          .py-4 {
-            padding-top: 1rem !important;
-            padding-bottom: 1rem !important;
+          .py-2 {
+            padding-top: 0.5rem !important;
+            padding-bottom: 0.5rem !important;
           }
         }
       `}</style>

@@ -1,8 +1,6 @@
 import './globals.css';
-import dynamic from 'next/dynamic';
-
 import Script from 'next/script';
-const Navbar = dynamic(() => import('../components/Navbar'), { ssr: false });
+import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 
 export const metadata = {

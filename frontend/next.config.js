@@ -9,12 +9,10 @@ const nextConfig = {
   images: {
     domains: [],
   },
-  // Configurar las rutas para el monorepo
-  experimental: {
-    appDir: true,
-  },
-  // Especificar dónde están los directorios
+  // App directory es estable en Next.js 15, no necesita experimental
   pageExtensions: ['js', 'jsx', 'ts', 'tsx'],
+  // Especificar la raíz del workspace para evitar warning de múltiples lockfiles
+  outputFileTracingRoot: require('path').join(__dirname, '../'),
 };
 
 module.exports = nextConfig;
