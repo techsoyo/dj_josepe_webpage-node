@@ -16,7 +16,7 @@ const authService = {
    * @param {Object} credentials { email, password }
    */
   async login(credentials) {
-    const res = await api.post('/auth/login', credentials);
+    const res = await api.post('/api/auth/login', credentials);
     if (res?.token) {
       if (typeof window !== 'undefined') {
         localStorage.setItem('auth_token', res.token);
@@ -33,7 +33,7 @@ const authService = {
    */
   async logout() {
     try {
-      await api.post('/auth/logout');
+      await api.post('/api/auth/logout');
     } catch (err) {
       // silence network errors during logout
       console.error('Logout error', err);
@@ -50,7 +50,7 @@ const authService = {
    * Updates the stored token on success.
    */
   async refreshToken() {
-    const res = await api.post('/auth/refresh');
+    const res = await api.post('/api/auth/refresh');
     if (res?.token && typeof window !== 'undefined') {
       localStorage.setItem('auth_token', res.token);
     }
@@ -61,7 +61,7 @@ const authService = {
    * Retrieve the authenticated user's profile information.
    */
   async getProfile() {
-    return await api.get('/auth/profile');
+    return await api.get('/api/auth/profile');
   },
 
   /**
@@ -69,14 +69,14 @@ const authService = {
    * containing the fields to update.
    */
   async updateProfile(data) {
-    return await api.put('/auth/profile', data);
+    return await api.put('/api/auth/profile', data);
   },
 
   /**
    * Change the authenticated user's password.
    */
   async changePassword(data) {
-    return await api.put('/auth/change-password', data);
+    return await api.put('/api/auth/change-password', data);
   },
 
   /**

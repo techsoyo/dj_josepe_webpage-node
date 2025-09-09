@@ -14,27 +14,27 @@ const eventsService = {
    */
   async getEvents(params = {}) {
     const qs = new URLSearchParams(params).toString();
-    return await api.get(`/events${qs ? `?${qs}` : ''}`);
+    return await api.get(`/api/events${qs ? `?${qs}` : ''}`);
   },
 
   /** Retrieve a single event by id. */
   async getEvent(id) {
-    return await api.get(`/events/${id}`);
+    return await api.get(`/api/events/${id}`);
   },
 
   /** Create a new event. */
   async createEvent(data) {
-    return await api.post('/events', data);
+    return await api.post('/api/events', data);
   },
 
   /** Update an existing event. */
   async updateEvent(id, data) {
-    return await api.put(`/events/${id}`, data);
+    return await api.put(`/api/events/${id}`, data);
   },
 
   /** Delete an event by id. */
   async deleteEvent(id) {
-    return await api.delete(`/events/${id}`);
+    return await api.delete(`/api/events/${id}`);
   },
 
   /**

@@ -1,15 +1,36 @@
 import express from "express";
-import { PrismaClient } from "@prisma/client";
-import { validateContact } from "../middleware/validation.js";
+import { validateSimpleContact } from "../middleware/validation.js";
 import { strictLimiter } from "../middleware/security.js";
+import nodemailer from "nodemailer";
+import dotenv from "dotenv";
+
+// Cargar variables de entorno
+dotenv.config();
 
 const router = express.Router();
-const prisma = new PrismaClient();
+
+// Configuración de transporte para Gmail
+const transporter = nodemailer.createTransport({
+  service: "Gmail",
+  host: "smtp.gmail.com",
+  port: 587,
+  secure: false, // true para puerto 465, false para otros puertos
+  auth: {
+    user: process.env.GMAIL_USER || "tu.correo@gmail.com", // Usar variable de entorno o valor por defecto
+    pass: process.env.GMAIL_APP_PASSWORD || "tu_contraseña_de_aplicacion", // Usar contraseña de aplicación, no la contraseña normal
+  },
+  tls: {
+    rejectUnauthorized: false // Útil en desarrollo
+  }
+});
+
+// Dirección de correo destino para recibir todos los mensajes
+const destinationEmail = process.env.DESTINATION_EMAIL || "contacto@dj-josepe.com";
 
 // POST /api/contact - Enviar mensaje de contacto
-router.post("/", strictLimiter, validateContact, async (req, res) => {
+router.post("/", strictLimiter, validateSimpleContact, async (req, res) => {
   try {
-    const { name, email, subject, message } = req.body;
+    const { name, email, message } = req.body;
 
     // Obtener IP del cliente
     const ip = req.headers["x-forwarded-for"] ||
@@ -18,120 +39,45 @@ router.post("/", strictLimiter, validateContact, async (req, res) => {
       req.connection.remoteAddress ||
       null;
 
-    // Crear mensaje de contacto
-    const contactMessage = await prisma.contactMessage.create({
-      data: {
-        name: name.trim(),
-        email: email.toLowerCase().trim(),
-        subject: subject?.trim() || null,
-        message: message.trim(),
-        ip
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        subject: true,
-        createdAt: true
-      }
-    });
+    // Preparar el correo
+    const mailOptions = {
+      from: `"Formulario Web DJ Josepe" <${process.env.GMAIL_USER}>`,
+      to: destinationEmail,
+      subject: `Nuevo mensaje de contacto de ${name}`,
+      text: `Nombre: ${name}\nEmail: ${email}\nMensaje: ${message}\nIP: ${ip}`,
+      html: `
+        <h3>Nuevo mensaje de contacto</h3>
+        <p><strong>Nombre:</strong> ${name}</p>
+        <p><strong>Email:</strong> ${email}</p>
+        <p><strong>Mensaje:</strong></p>
+        <p>${message}</p>
+        <p><small>IP: ${ip}</small></p>
+      `,
+      // Opcional: configurar responder a
+      replyTo: email
+    };
 
-    // Log del mensaje recibido (sin datos sensibles)
-    console.log(`📧 New contact message received:`, {
-      id: contactMessage.id,
-      from: contactMessage.email,
-      subject: contactMessage.subject || 'No subject',
-      timestamp: contactMessage.createdAt
-    });
+    // Si estamos en producción, enviar el correo
+    if (process.env.NODE_ENV === 'production') {
+      await transporter.sendMail(mailOptions);
+    } else {
+      // En desarrollo, solo mostrar en consola
+      console.log("📧 Nuevo mensaje de contacto (simulación):");
+      console.log(`De: ${name} <${email}>`);
+      console.log(`Mensaje: ${message}`);
+      console.log(`IP: ${ip}`);
+    }
 
-    return res.status(201).json({
+    return res.status(200).json({
       success: true,
-      message: 'Message sent successfully',
-      id: contactMessage.id
+      message: 'Mensaje enviado correctamente'
     });
-
   } catch (err) {
-    console.error("Error saving contact message:", err);
-
-    // No exponer detalles del error al cliente
-    return res.status(500).json({
-      error: "Unable to send message at this time",
-      message: "Please try again later or contact us directly"
+    console.error("Error al procesar mensaje de contacto:", err);
+    res.status(500).json({
+      error: "internal_error",
+      message: "No se pudo enviar el mensaje. Por favor, inténtalo más tarde."
     });
-  }
-});
-
-// GET /api/contact/messages - Obtener mensajes (solo para admin)
-router.get("/messages", async (req, res) => {
-  try {
-    const { page = 1, limit = 20, unread } = req.query;
-    const offset = (page - 1) * limit;
-
-    const where = unread === 'true' ? { read: false } : {};
-
-    const [messages, total] = await Promise.all([
-      prisma.contactMessage.findMany({
-        where,
-        orderBy: { createdAt: 'desc' },
-        take: parseInt(limit),
-        skip: offset,
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          subject: true,
-          message: true,
-          read: true,
-          createdAt: true
-        }
-      }),
-      prisma.contactMessage.count({ where })
-    ]);
-
-    res.json({
-      messages,
-      pagination: {
-        page: parseInt(page),
-        limit: parseInt(limit),
-        total,
-        pages: Math.ceil(total / limit)
-      }
-    });
-
-  } catch (err) {
-    console.error("Error fetching contact messages:", err);
-    res.status(500).json({ error: "internal_error" });
-  }
-});
-
-// PUT /api/contact/messages/:id/read - Marcar mensaje como leído
-router.put("/messages/:id/read", async (req, res) => {
-  try {
-    const id = parseInt(req.params.id, 10);
-
-    if (isNaN(id)) {
-      return res.status(400).json({ error: "Invalid message ID" });
-    }
-
-    const message = await prisma.contactMessage.update({
-      where: { id },
-      data: { read: true },
-      select: {
-        id: true,
-        read: true,
-        updatedAt: true
-      }
-    });
-
-    res.json(message);
-
-  } catch (err) {
-    if (err.code === 'P2025') {
-      return res.status(404).json({ error: "Message not found" });
-    }
-
-    console.error("Error updating message:", err);
-    res.status(500).json({ error: "internal_error" });
   }
 });
 

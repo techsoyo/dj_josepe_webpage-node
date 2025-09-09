@@ -16,27 +16,27 @@ const setsService = {
    */
   async getSets(params = {}) {
     const qs = new URLSearchParams(params).toString();
-    return await api.get(`/sets${qs ? `?${qs}` : ''}`);
+    return await api.get(`/api/sets${qs ? `?${qs}` : ''}`);
   },
 
   /** Retrieve a single set by its identifier. */
   async getSet(id) {
-    return await api.get(`/sets/${id}`);
+    return await api.get(`/api/sets/${id}`);
   },
 
   /** Create a new set.  Accepts a data object describing the set. */
   async createSet(data) {
-    return await api.post('/sets', data);
+    return await api.post('/api/sets', data);
   },
 
   /** Update an existing set. */
   async updateSet(id, data) {
-    return await api.put(`/sets/${id}`, data);
+    return await api.put(`/api/sets/${id}`, data);
   },
 
   /** Delete a set by its identifier. */
   async deleteSet(id) {
-    return await api.delete(`/sets/${id}`);
+    return await api.delete(`/api/sets/${id}`);
   },
 
   /**
@@ -49,19 +49,19 @@ const setsService = {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('type', type);
-    return await api.post(`/sets/${id}/upload`, formData, {
+    return await api.post(`/api/sets/${id}/upload`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
   },
 
   /** Increment the play counter for a given set. */
   async incrementPlayCount(id) {
-    return await api.post(`/sets/${id}/play`);
+    return await api.post(`/api/sets/${id}/play`);
   },
 
   /** Increment the download counter for a given set. */
   async incrementDownloadCount(id) {
-    return await api.post(`/sets/${id}/download`);
+    return await api.post(`/api/sets/${id}/download`);
   },
 };
 

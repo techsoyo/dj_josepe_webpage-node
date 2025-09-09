@@ -144,40 +144,9 @@ async function main() {
     }
   });
 
-  // Crear testimonios de ejemplo
-  const testimonials = await prisma.testimonial.createMany({
-    data: [
-      {
-        name: 'María González',
-        role: 'Event Manager',
-        company: 'Club Paradiso',
-        content: 'DJ Josepe siempre entrega sets increíbles que mantienen a la pista llena toda la noche. Su selección musical es impecable.',
-        rating: 5,
-        imageUrl: '/images/testimonials/maria.jpg'
-      },
-      {
-        name: 'Carlos Ruiz',
-        role: 'Promoter',
-        company: 'Underground Events',
-        content: 'Trabajar con Josepe es siempre un placer. Profesional, puntual y con un sonido que conecta perfectamente con el público.',
-        rating: 5,
-        imageUrl: '/images/testimonials/carlos.jpg'
-      },
-      {
-        name: 'Ana Martín',
-        role: 'Club Owner',
-        company: 'Warehouse 51',
-        content: 'Desde que Josepe toca en nuestro club, hemos visto un aumento significativo en la asistencia. ¡Es increíble!',
-        rating: 5,
-        imageUrl: '/images/testimonials/ana.jpg'
-      }
-    ]
-  });
-
   console.log('✅ Seed completado exitosamente');
   console.log(`📅 Eventos creados: ${events.count}`);
   console.log(`🎵 Sets creados: 2`);
-  console.log(`💬 Testimonios creados: ${testimonials.count}`);
 }
 
 main()
@@ -191,6 +160,5 @@ console.log('   Password: admin123');
 console.log('   Email: admin@dj.local');
 console.log('📅 Eventos creados: ${events.count}');
 console.log('🎵 Sets creados: 2');
-console.log('💬 Testimonios creados: ${testimonials.count}');
 console.log('🎯 Acceso al admin: Ctrl+Shift+A en la web');
 

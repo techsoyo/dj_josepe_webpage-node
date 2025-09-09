@@ -9,7 +9,7 @@ import api from './api';
 const settingsService = {
   /** Fetch all settings for the admin panel. */
   async getSettings() {
-    return await api.get('/admin/settings');
+    return await api.get('/api/admin/settings');
   },
 
   /** Update general settings with provided data. */

@@ -20,33 +20,26 @@ export const handleValidationErrors = (req, res, next) => {
   next();
 };
 
-// Validaciones para contacto
-export const validateContact = [
+// Validaciones para formulario de contacto simplificado
+export const validateSimpleContact = [
   body('name')
     .trim()
     .isLength({ min: 2, max: 100 })
-    .withMessage('Name must be between 2 and 100 characters')
+    .withMessage('El nombre debe tener entre 2 y 100 caracteres')
     .matches(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/)
-    .withMessage('Name can only contain letters and spaces'),
+    .withMessage('El nombre solo puede contener letras y espacios'),
 
   body('email')
     .isEmail()
-    .withMessage('Must be a valid email address')
+    .withMessage('Debe ser un correo electrónico válido')
     .normalizeEmail()
     .isLength({ max: 255 })
-    .withMessage('Email must not exceed 255 characters'),
-
-  body('subject')
-    .optional()
-    .trim()
-    .isLength({ max: 200 })
-    .withMessage('Subject must not exceed 200 characters')
-    .escape(),
+    .withMessage('El correo no debe exceder 255 caracteres'),
 
   body('message')
     .trim()
     .isLength({ min: 10, max: 2000 })
-    .withMessage('Message must be between 10 and 2000 characters')
+    .withMessage('El mensaje debe tener entre 10 y 2000 caracteres')
     .escape(),
 
   handleValidationErrors
@@ -213,47 +206,6 @@ export const validateMusicSet = [
   handleValidationErrors
 ];
 
-// Validaciones para testimonios
-export const validateTestimonial = [
-  body('name')
-    .trim()
-    .isLength({ min: 2, max: 100 })
-    .withMessage('Name must be between 2 and 100 characters')
-    .matches(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/)
-    .withMessage('Name can only contain letters and spaces'),
-
-  body('role')
-    .optional()
-    .trim()
-    .isLength({ max: 100 })
-    .withMessage('Role must not exceed 100 characters')
-    .escape(),
-
-  body('company')
-    .optional()
-    .trim()
-    .isLength({ max: 100 })
-    .withMessage('Company must not exceed 100 characters')
-    .escape(),
-
-  body('content')
-    .trim()
-    .isLength({ min: 10, max: 1000 })
-    .withMessage('Content must be between 10 and 1000 characters')
-    .escape(),
-
-  body('rating')
-    .optional()
-    .isInt({ min: 1, max: 5 })
-    .withMessage('Rating must be an integer between 1 and 5'),
-
-  body('imageUrl')
-    .optional()
-    .isURL({ protocols: ['http', 'https'] })
-    .withMessage('Image URL must be a valid URL'),
-
-  handleValidationErrors
-];
 
 // Validaciones para parámetros de ID
 export const validateId = [

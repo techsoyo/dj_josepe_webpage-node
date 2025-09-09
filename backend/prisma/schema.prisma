@@ -140,19 +140,6 @@ model Track {
   createdAt DateTime @default(now())
 }
 
-model Testimonial {
-  id        Int      @id @default(autoincrement())
-  name      String
-  role      String?
-  company   String?
-  content   String
-  rating    Int?     // 1-5 stars
-  imageUrl  String?
-  published Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
 
 model SiteConfig {
   id          Int      @id @default(autoincrement())

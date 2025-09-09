@@ -5,13 +5,16 @@ import bodyParser from "body-parser";
 import path from "path";
 import { fileURLToPath } from "url";
 import { PrismaClient } from "@prisma/client";
+import dotenv from "dotenv";
+
+// Cargar variables de entorno
+dotenv.config();
 
 // Importar rutas
 import galleryRouter from "./routes/gallery.js";
 import contactRouter from "./routes/contact.js";
 import eventsRouter from "./routes/events.js";
 import setsRouter from "./routes/sets.js";
-import testimonialsRouter from "./routes/testimonials.js";
 import authRouter from "./routes/auth.js";
 import blogRouter from "./routes/blog.js";
 
@@ -108,7 +111,6 @@ app.use("/api/gallery", cacheControl(300), galleryRouter); // 5 minutos cache
 app.use("/api/contact", contactRouter); // Sin cache
 app.use("/api/events", cacheControl(600), eventsRouter); // 10 minutos cache
 app.use("/api/sets", cacheControl(3600), setsRouter); // 1 hora cache
-app.use("/api/testimonials", cacheControl(1800), testimonialsRouter); // 30 minutos cache
 app.use("/api/auth", authRouter); // Sin cache para autenticación
 app.use("/api/blog", cacheControl(900), blogRouter); // 15 minutos cache
 
@@ -181,5 +183,35 @@ const server = app.listen(PORT, "0.0.0.0", () => {
 
 // Configurar timeout del servidor
 server.timeout = 30000; // 30 segundos
+
+// Endpoint de prueba para verificar que el backend funciona
+app.get('/api/test', (req, res) => {
+  res.json({
+    message: 'Backend funcionando correctamente',
+    timestamp: new Date().toISOString(),
+    environment: process.env.NODE_ENV || 'development'
+  });
+});
+
+// Endpoint para verificar conexión a base de datos
+app.get('/api/health', async (req, res) => {
+  try {
+    const prisma = new PrismaClient();
+    await prisma.$connect();
+    await prisma.$disconnect();
+
+    res.json({
+      status: 'OK',
+      database: 'Connected',
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    res.status(500).json({
+      status: 'ERROR',
+      database: 'Connection failed',
+      error: error.message
+    });
+  }
+});
 
 export default app;

@@ -17,14 +17,14 @@ const fileService = {
     formData.append('file', file);
     formData.append('type', type);
     formData.append('folder', folder);
-    return await api.post('/upload', formData, {
+    return await api.post('/api/upload', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
   },
 
   /** Delete a previously uploaded file by path. */
   async deleteFile(path) {
-    return await api.delete('/upload', { data: { path } });
+    return await api.delete('/api/upload', { data: { path } });
   },
 
   /**

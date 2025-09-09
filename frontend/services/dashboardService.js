@@ -10,17 +10,17 @@ import api from './api';
 const dashboardService = {
   /** Fetch high-level stats for the dashboard. */
   async getStats() {
-    return await api.get('/admin/dashboard/stats');
+    return await api.get('/api/admin/dashboard/stats');
   },
 
   /** Retrieve recent activity for the dashboard. */
   async getRecentActivity() {
-    return await api.get('/admin/dashboard/activity');
+    return await api.get('/api/admin/dashboard/activity');
   },
 
   /** Retrieve analytics data.  Accepts a period string (e.g. '7d', '30d'). */
   async getAnalytics(period = '30d') {
-    return await api.get(`/admin/dashboard/analytics?period=${period}`);
+    return await api.get(`/api/admin/dashboard/analytics?period=${period}`);
   },
 };
 

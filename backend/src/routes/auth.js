@@ -66,8 +66,16 @@ const validatePasswordChange = [
 // POST /api/auth/login - Iniciar sesión
 router.post("/login", strictLimiter, validateLogin, async (req, res) => {
   try {
+    console.log('🔐 Intento de login recibido:', {
+      username: req.body.username,
+      hasPassword: !!req.body.password,
+      ip: req.ip,
+      userAgent: req.get('User-Agent')
+    });
+
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
+      console.log('❌ Errores de validación:', errors.array());
       return res.status(400).json({
         error: 'Validation failed',
         details: errors.array()
@@ -91,16 +99,23 @@ router.post("/login", strictLimiter, validateLogin, async (req, res) => {
     });
 
     if (!user) {
+      console.log('❌ Usuario no encontrado:', username);
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
+    console.log('✅ Usuario encontrado:', user.username, '- Activo:', user.isActive);
+
     if (!user.isActive) {
+      console.log('❌ Usuario inactivo');
       return res.status(401).json({ error: 'Account is disabled' });
     }
 
     // Verificar contraseña
     const isValidPassword = await bcrypt.compare(password, user.password);
+    console.log('🔑 Verificación de contraseña:', isValidPassword ? '✅ Correcta' : '❌ Incorrecta');
+
     if (!isValidPassword) {
+      console.log('❌ Contraseña incorrecta para usuario:', username);
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 

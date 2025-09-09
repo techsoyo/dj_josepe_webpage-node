@@ -5,7 +5,7 @@
 Este proyecto es una aplicación web completa para un DJ amateur que incluye:
 - **Backend**: API REST en PHP con MySQL
 - **Frontend**: Aplicación Next.js (React)
-- **Funcionalidades**: Gestión de eventos, sets musicales, testimonios, solicitudes de contratación y administración
+- **Funcionalidades**: Gestión de eventos, sets musicales, solicitudes de contratación y administración
 
 **IMPORTANTE**: Este análisis está optimizado para deployment local en la máquina del DJ amateur.
 
@@ -27,7 +27,6 @@ backend/
 │   ├── Event.php             # Modelo de eventos
 │   ├── Request.php           # Modelo de solicitudes
 │   ├── Set.php               # Modelo de sets musicales
-│   ├── Testimonial.php       # Modelo de testimonios
 │   └── User.php              # Modelo de usuarios
 ├── includes/
 │   ├── auth.php              # Funciones de autenticación
@@ -50,7 +49,6 @@ frontend/
 │   ├── events/page.js       # Página de eventos
 │   ├── gallery/page.js      # Galería
 │   ├── sets/page.js         # Sets musicales
-│   ├── testimonials/page.js # Testimonios
 │   └── layout.js            # Layout principal
 ├── components/
 │   ├── ContactForm.js       # Formulario de contacto
@@ -267,19 +265,6 @@ CREATE TABLE IF NOT EXISTS eventos (
   FOREIGN KEY (set_asociado) REFERENCES sets_musicales(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
--- Tabla de testimonios
-CREATE TABLE IF NOT EXISTS testimonios (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  autor VARCHAR(255) NOT NULL,
-  evento_referencia VARCHAR(255),
-  texto TEXT NOT NULL,
-  fecha DATE,
-  aprobado BOOLEAN DEFAULT false,
-  email_contacto VARCHAR(255),
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  INDEX idx_aprobado (aprobado)
-) ENGINE=InnoDB;
 
 -- Tabla de solicitudes de contratación
 CREATE TABLE IF NOT EXISTS solicitudes_contratacion (

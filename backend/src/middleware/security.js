@@ -1,7 +1,8 @@
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
 import mongoSanitize from 'express-mongo-sanitize';
 import compression from 'compression';
+
 
 // Configuración de Helmet para headers de seguridad
 export const helmetConfig = helmet({
@@ -36,23 +37,20 @@ export const generalLimiter = rateLimit({
   },
   standardHeaders: true,
   legacyHeaders: false,
-  // Función para generar key personalizada
-  keyGenerator: (req) => {
-    return req.ip || req.connection.remoteAddress;
-  }
+  keyGenerator: ipKeyGenerator // <-- aquí el cambio
 });
 
 // Rate limiting estricto para endpoints sensibles
 export const strictLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutos
-  max: 5, // máximo 5 requests por ventana de tiempo
+  max: 10, // máximo 10 requests por ventana de tiempo (aumentado temporalmente)
   message: {
-    error: 'Too many attempts from this IP, please try again later.',
+    error: 'Too many login attempts from this IP, please try again later.',
     retryAfter: '15 minutes'
   },
   standardHeaders: true,
   legacyHeaders: false,
-  skipSuccessfulRequests: true // No contar requests exitosos
+  keyGenerator: ipKeyGenerator
 });
 
 // Rate limiting para uploads

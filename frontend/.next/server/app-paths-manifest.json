@@ -1,0 +1,7 @@
+{
+  "/_not-found/page": "app/_not-found/page.js",
+  "/(public)/sets/page": "app/(public)/sets/page.js",
+  "/(public)/events/page": "app/(public)/events/page.js",
+  "/(public)/gallery/page": "app/(public)/gallery/page.js",
+  "/(public)/home/page": "app/(public)/home/page.js"
+}
