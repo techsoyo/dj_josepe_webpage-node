@@ -16,39 +16,98 @@ model User {
   role      String   @default("admin")
   isActive  Boolean  @default(true)
   lastLogin DateTime?
+  avatar    String?  // URL del avatar del usuario
+  bio       String?  // Biografía del usuario
+  preferences Json?  // Preferencias del dashboard (JSON)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  posts  BlogPost[] // posts escritos por el usuario
-  photos GalleryPhoto[] // fotos subidas por el usuario (inverse en GalleryPhoto.author)
+  // Relaciones
+  posts         BlogPost[]
+  photos        GalleryPhoto[]
+  events        Event[]
+  musicSets     MusicSet[]
+  testimonials  Testimonial[]
+  activities    Activity[]     // Historial de actividades
+  sessions      UserSession[]  // Sesiones activas
+
+  @@index([email])
+  @@index([username])
+}
+
+// Tabla para gestión de sesiones de usuario
+model UserSession {
+  id        String   @id @default(cuid())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  userAgent String?
+  ipAddress String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  lastUsed  DateTime @default(now())
+
+  @@index([userId])
+  @@index([token])
+  @@index([expiresAt])
+}
+
+// Tabla para registrar actividades del admin
+model Activity {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action      String   // CREATE, UPDATE, DELETE, LOGIN, etc.
+  resource    String   // event, set, photo, etc.
+  resourceId  Int?     // ID del recurso afectado
+  description String   // Descripción de la acción
+  metadata    Json?    // Datos adicionales en JSON
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+  @@index([action])
+  @@index([resource])
 }
 
 model GalleryPhoto {
   id           Int      @id @default(autoincrement())
-  filename     String // nombre físico: {hash}.webp
-  path         String // ruta pública relativa: /uploads/gallery/{filename}
+  filename     String   // nombre físico: {hash}.webp
+  path         String   // ruta pública relativa: /uploads/gallery/{filename}
   hash         String   @unique
   title        String?
   description  String?
+  alt          String?  // Texto alternativo para accesibilidad
+  tags         String?  // Tags separados por comas
+  category     String?  // Categoría de la foto
   mime         String
-  sizeOriginal Int? // bytes del fichero optimizado "original" (webp)
-  sizeMedium   Int? // bytes del medium (1024px)
-  sizeThumb    Int? // bytes del thumbnail (300px)
-  width        Int? // ancho de la imagen (px)
-  height       Int? // altura de la imagen (px)
+  sizeOriginal Int?     // bytes del fichero optimizado "original" (webp)
+  sizeMedium   Int?     // bytes del medium (1024px)
+  sizeThumb    Int?     // bytes del thumbnail (300px)
+  width        Int?     // ancho de la imagen (px)
+  height       Int?     // altura de la imagen (px)
+  exifData     Json?    // Datos EXIF en JSON
+  location     String?  // Ubicación donde se tomó la foto
+  featured     Boolean  @default(false) // Foto destacada
+  downloadCount Int     @default(0)     // Contador de descargas
+  viewCount    Int      @default(0)     // Contador de visualizaciones
   createdAt    DateTime @default(now())
   isPublic     Boolean  @default(true)
-  thumbDataUri String? // data:image/webp;base64,...
+  thumbDataUri String?  // data:image/webp;base64,...
 
-  // Relación con el autor (User)
+  // Relaciones
   authorId Int?
   author   User? @relation(fields: [authorId], references: [id])
-
-  // Relación inversa para posts que usan esta imagen como cover.
-  // Asegúrate de que BlogPost tiene: coverPhoto GalleryPhoto? @relation("CoverPhoto", fields: [...], references: [id])
   postsUsingAsCover BlogPost[] @relation("CoverPhoto")
+  eventsUsingAsCover Event[]   @relation("EventCover")
+  setsUsingAsCover   MusicSet[] @relation("SetCover")
 
   @@index([createdAt])
+  @@index([category])
+  @@index([featured])
+  @@index([isPublic])
 }
 
 model BlogPost {
@@ -57,95 +116,330 @@ model BlogPost {
   slug        String    @unique
   excerpt     String?
   content     String
-  authorId    Int?
-  author      User?     @relation(fields: [authorId], references: [id])
+  seo_title   String?   // Título SEO
+  seo_description String? // Descripción SEO
+  tags        String?   // Tags separados por comas
+  status      String    @default("draft") // draft, published, archived
+  featured    Boolean   @default(false)
+  viewCount   Int       @default(0)
+  likeCount   Int       @default(0)
   published   Boolean   @default(false)
   publishedAt DateTime?
+  scheduledFor DateTime? // Publicación programada
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  // Relación con foto de portada (opcional)
+  // Relaciones
+  authorId     Int?
+  author       User?     @relation(fields: [authorId], references: [id])
   coverPhotoId Int?
   coverPhoto   GalleryPhoto? @relation("CoverPhoto", fields: [coverPhotoId], references: [id])
+  comments     BlogComment[]
 
-  comments BlogComment[]
+  @@index([slug])
+  @@index([status])
+  @@index([featured])
+  @@index([publishedAt])
 }
 
 model BlogComment {
   id        Int      @id @default(autoincrement())
   postId    Int
-  post      BlogPost @relation(fields: [postId], references: [id])
+  post      BlogPost @relation(fields: [postId], references: [id], onDelete: Cascade)
   name      String
   email     String?
+  website   String?  // Sitio web del comentarista
   content   String
-  createdAt DateTime @default(now())
+  parentId  Int?     // Para respuestas anidadas
+  parent    BlogComment? @relation("CommentReplies", fields: [parentId], references: [id])
+  replies   BlogComment[] @relation("CommentReplies")
   approved  Boolean  @default(false)
+  spam      Boolean  @default(false)
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([postId])
+  @@index([approved])
+  @@index([createdAt])
 }
 
 model ContactMessage {
   id        Int      @id @default(autoincrement())
   name      String
   email     String
+  phone     String?  // Teléfono opcional
+  company   String?  // Empresa opcional
   subject   String?
   message   String
+  type      String   @default("general") // general, booking, collaboration, etc.
+  priority  String   @default("normal")  // low, normal, high, urgent
+  status    String   @default("new")     // new, read, replied, closed
+  notes     String?  // Notas internas del admin
+  assignedTo Int?    // Usuario asignado para responder
+  repliedAt DateTime? // Fecha de respuesta
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
   read      Boolean  @default(false)
   ip        String?
+  userAgent String?
+  source    String?  // website, facebook, instagram, etc.
+
+  @@index([status])
+  @@index([type])
+  @@index([priority])
+  @@index([createdAt])
+  @@index([read])
 }
 
 model Event {
   id          Int      @id @default(autoincrement())
   title       String
+  slug        String   @unique // Para URLs amigables
   description String?
+  shortDescription String? // Descripción corta para previews
   venue       String
   address     String?
+  city        String?
+  country     String   @default("España")
+  coordinates String?  // Lat,Lng para mapas
   date        DateTime
+  endDate     DateTime? // Para eventos de múltiples días
   time        String?
+  endTime     String?  // Hora de finalización
+  timezone    String   @default("Europe/Madrid")
   price       String?
+  currency    String   @default("EUR")
   ticketUrl   String?
-  imageUrl    String?
+  facebookUrl String?
+  instagramUrl String?
+  status      String   @default("scheduled") // scheduled, ongoing, completed, cancelled
+  eventType   String   @default("performance") // performance, festival, private, etc.
+  capacity    Int?     // Capacidad del venue
+  attendees   Int      @default(0) // Asistentes confirmados
+  featured    Boolean  @default(false)
+  soldOut     Boolean  @default(false)
   published   Boolean  @default(true)
+  seo_title   String?
+  seo_description String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  // Relaciones
+  organizerId  Int?
+  organizer    User? @relation(fields: [organizerId], references: [id])
+  coverPhotoId Int?
+  coverPhoto   GalleryPhoto? @relation("EventCover", fields: [coverPhotoId], references: [id])
+
+  @@index([date])
+  @@index([status])
+  @@index([featured])
+  @@index([city])
+  @@index([eventType])
+  @@index([slug])
 }
 
 model MusicSet {
   id          Int      @id @default(autoincrement())
   title       String
+  slug        String   @unique // Para URLs amigables
   description String?
   genre       String?
+  subgenre    String?  // Sub-género específico
+  bpm         String?  // Rango de BPM (ej: "120-130")
+  key         String?  // Tonalidad musical
   duration    String?
+  durationSeconds Int? // Duración en segundos para ordenamiento
   releaseDate DateTime?
+  recordedAt  String?  // Lugar donde se grabó
+  equipment   String?  // Equipo utilizado
+  mood        String?  // Mood/ambiente del set
+  tags        String?  // Tags separados por comas
+  
+  // URLs de plataformas
   soundcloudUrl String?
   mixcloudUrl   String?
   youtubeUrl    String?
   spotifyUrl    String?
+  beatportUrl   String?
   downloadUrl   String?
-  imageUrl      String?
-  published     Boolean  @default(true)
+  
+  // Estadísticas
+  playCount     Int     @default(0)
+  downloadCount Int     @default(0)
+  likeCount     Int     @default(0)
+  shareCount    Int     @default(0)
+  
+  // Metadatos
+  featured      Boolean @default(false)
+  exclusive     Boolean @default(false) // Set exclusivo
+  liveRecording Boolean @default(false) // Grabación en vivo
+  quality       String  @default("high") // low, medium, high, lossless
+  fileSize      Int?    // Tamaño del archivo en bytes
+  bitrate       String? // Bitrate del audio
+  
+  // SEO y visibilidad
+  seo_title     String?
+  seo_description String?
+  published     Boolean @default(true)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
-  
-  tracks Track[]
+
+  // Relaciones
+  authorId     Int?
+  author       User? @relation(fields: [authorId], references: [id])
+  coverPhotoId Int?
+  coverPhoto   GalleryPhoto? @relation("SetCover", fields: [coverPhotoId], references: [id])
+  tracks       Track[]
+
+  @@index([releaseDate])
+  @@index([genre])
+  @@index([featured])
+  @@index([published])
+  @@index([playCount])
+  @@index([slug])
 }
 
 model Track {
   id        Int      @id @default(autoincrement())
   title     String
   artist    String
+  album     String?  // Álbum de la canción
+  label     String?  // Sello discográfico
+  year      Int?     // Año de lanzamiento
+  genre     String?  // Género de la canción
+  bpm       Int?     // BPM específico de la canción
+  key       String?  // Tonalidad de la canción
   duration  String?
-  position  Int?
+  durationSeconds Int? // Duración en segundos
+  position  Int?     // Posición en el set
+  startTime String?  // Tiempo de inicio en el set (mm:ss)
+  endTime   String?  // Tiempo de finalización en el set
+  notes     String?  // Notas sobre la canción en el set
+  transition String? // Tipo de transición utilizada
+  spotifyId String?  // ID de Spotify para enlace
+  beatportId String? // ID de Beatport
+  
+  // Relaciones
   setId     Int
   set       MusicSet @relation(fields: [setId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+
+  @@index([setId])
+  @@index([position])
+  @@index([artist])
+  @@index([genre])
 }
 
+model Testimonial {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String?
+  phone     String?
+  company   String?
+  position  String?  // Cargo en la empresa
+  website   String?  // Sitio web del cliente
+  content   String
+  rating    Int      @default(5) // 1-5 estrellas
+  eventType String?  // Tipo de evento donde trabajé
+  eventDate DateTime? // Fecha del evento
+  location  String?  // Ubicación del evento
+  featured  Boolean  @default(false)
+  verified  Boolean  @default(false) // Testimonio verificado
+  source    String   @default("website") // website, email, phone, etc.
+  tags      String?  // Tags para categorizar
+  published Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relaciones
+  approvedBy Int?
+  approver   User? @relation(fields: [approvedBy], references: [id])
+
+  @@index([rating])
+  @@index([featured])
+  @@index([published])
+  @@index([eventDate])
+  @@index([verified])
+}
 
 model SiteConfig {
   id          Int      @id @default(autoincrement())
   key         String   @unique
   value       String
+  type        String   @default("string") // string, number, boolean, json, file
+  category    String   @default("general") // general, seo, social, appearance, etc.
   description String?
+  isPublic    Boolean  @default(false) // Si la config es pública en API
+  editable    Boolean  @default(true)  // Si se puede editar desde el dashboard
+  validationRules Json? // Reglas de validación en JSON
   updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+
+  @@index([category])
+  @@index([key])
+}
+
+// Tabla para analytics y estadísticas
+model Analytics {
+  id        Int      @id @default(autoincrement())
+  metric    String   // page_view, set_play, download, contact_form, etc.
+  value     Float    @default(1) // Valor numérico del metric
+  properties Json?   // Propiedades adicionales en JSON
+  page      String?  // Página donde ocurrió el evento
+  userAgent String?
+  ipAddress String?
+  country   String?
+  city      String?
+  device    String?  // mobile, desktop, tablet
+  browser   String?
+  referrer  String?  // De dónde vino el usuario
+  sessionId String?  // ID de sesión para agrupar eventos
+  date      DateTime @default(now())
+
+  @@index([metric])
+  @@index([date])
+  @@index([page])
+  @@index([country])
+  @@index([device])
+}
+
+// Tabla para notificaciones del sistema
+model Notification {
+  id        Int      @id @default(autoincrement())
+  title     String
+  message   String
+  type      String   @default("info") // info, success, warning, error
+  category  String   @default("system") // system, booking, comment, etc.
+  read      Boolean  @default(false)
+  actionUrl String?  // URL para acción relacionada
+  metadata  Json?    // Datos adicionales
+  userId    Int?     // Si es para un usuario específico
+  expiresAt DateTime? // Fecha de expiración
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([read])
+  @@index([type])
+  @@index([createdAt])
+  @@index([expiresAt])
+}
+
+// Tabla para backup de datos críticos
+model DataBackup {
+  id        Int      @id @default(autoincrement())
+  table     String   // Nombre de la tabla
+  recordId  Int      // ID del registro
+  operation String   // CREATE, UPDATE, DELETE
+  oldData   Json?    // Datos anteriores (para UPDATE/DELETE)
+  newData   Json?    // Datos nuevos (para CREATE/UPDATE)
+  userId    Int?     // Usuario que hizo el cambio
+  createdAt DateTime @default(now())
+
+  @@index([table])
+  @@index([recordId])
+  @@index([operation])
+  @@index([userId])
+  @@index([createdAt])
 }
 

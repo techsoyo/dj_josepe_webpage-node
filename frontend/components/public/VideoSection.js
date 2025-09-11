@@ -1,90 +1,123 @@
 "use client";
 
 /*
- * VideoSection: mismo layout/estilos que tu versión,
- * pero GSAP/ScrollTrigger se cargan SOLO en cliente (useEffect)
- * para evitar SSR errors.
+ * VideoSection optimizado:
+ * - Carga GSAP/ScrollTrigger bajo demanda (requestIdleCallback/setTimeout)
+ * - Respeta prefers-reduced-motion
+ * - Limpieza completa de ScrollTriggers/timelines
+ * - Video con preload="metadata" + poster para mejorar el primer paint
  */
 
 import { useEffect, useRef } from "react";
 import { Montserrat } from "next/font/google";
 
-const montserrat = Montserrat({ subsets: ["latin"], weight: ["400"] });
-const montserratBold = Montserrat({ subsets: ["latin"], weight: ["700"] });
+const montserrat = Montserrat({ subsets: ["latin"], weight: ["400", "700"] });
 
 export default function VideoSection() {
   const videoRef = useRef(null);
-  const djRef = useRef(null);
-  const josepeRef = useRef(null);
   const triggerRef = useRef(null);
   const textContainerRef = useRef(null);
   const aboutSectionRef = useRef(null);
 
   useEffect(() => {
-    let ctx; // gsap.context para limpiar fácil
-    let isMounted = true;
+    let ctx; // gsap.context
+    let mounted = true;
+    let resizeHandler;
 
-    (async () => {
-      // Import dinámico SOLO en cliente
-      const gsapMod = await import("gsap");
-      const stMod = await import("gsap/dist/ScrollTrigger");
-      const gsap = gsapMod.gsap || gsapMod.default || gsapMod;
-      const ScrollTrigger = stMod.ScrollTrigger || stMod.default;
-      gsap.registerPlugin(ScrollTrigger);
+    // Respeta preferencias del usuario (reduce motion)
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      if (!isMounted) return;
+    // Helper para planificar trabajo pesado tras el primer paint
+    const scheduleIdle = (cb) => {
+      if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+        window.requestIdleCallback(cb, { timeout: 1200 });
+      } else {
+        setTimeout(cb, 0);
+      }
+    };
 
-      // Encapsulamos animaciones en el nodo raíz
-      ctx = gsap.context(() => {
-        if (!textContainerRef.current || !triggerRef.current) return;
+    // Autoplay seguro del video (no romper si el navegador lo bloquea)
+    if (videoRef.current) {
+      const v = videoRef.current;
+      v.muted = true;
+      v.playsInline = true;
+      v.play().catch(() => { });
+    }
 
-        const tl = gsap.timeline({
-          scrollTrigger: {
-            trigger: triggerRef.current,
-            scrub: true,
-            start: "top top",
-            end: "bottom top",
-          },
-        });
+    if (!prefersReduced) {
+      scheduleIdle(async () => {
+        if (!mounted) return;
 
-        // Usar 'y' (transform) es más fiable que 'translateY'
-        tl.to(
-          textContainerRef.current,
-          { y: -window.innerHeight },
-          0
-        );
+        // Import dinámico SOLO en cliente
+        const gsapMod = await import("gsap");
+        const stMod = await import("gsap/ScrollTrigger");
+        const gsap = gsapMod.gsap || gsapMod.default || gsapMod;
+        const ScrollTrigger = stMod.ScrollTrigger || stMod.default;
+        gsap.registerPlugin(ScrollTrigger);
 
-        // Animación para la sección "sobre mi"
-        gsap.fromTo(
-          aboutSectionRef.current,
-          {
-            opacity: 0,
-            y: 100,
-          },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 1,
-            ease: "power2.out",
+        if (!mounted) return;
+
+        // Encapsular animaciones en el nodo raíz para revert limpio
+        ctx = gsap.context(() => {
+          if (!textContainerRef.current || !triggerRef.current) return;
+
+          const tl = gsap.timeline({
             scrollTrigger: {
-              trigger: aboutSectionRef.current,
-              start: "top 80%",
-              end: "bottom 20%",
-              toggleActions: "play none none reverse",
+              trigger: triggerRef.current,
+              scrub: true,
+              start: "top top",
+              end: "bottom top",
             },
+          });
+
+          // Usar función para leer viewport en tiempo de ejecución
+          tl.to(textContainerRef.current, { y: () => -window.innerHeight }, 0);
+
+          // Animación de entrada para la sección "Sobre mí"
+          if (aboutSectionRef.current) {
+            gsap.fromTo(
+              aboutSectionRef.current,
+              { opacity: 0, y: 100 },
+              {
+                opacity: 1,
+                y: 0,
+                duration: 1,
+                ease: "power2.out",
+                scrollTrigger: {
+                  trigger: aboutSectionRef.current,
+                  start: "top 80%",
+                  end: "bottom 20%",
+                  toggleActions: "play none none reverse",
+                  onEnter: () => {
+                    const aboutContainer =
+                      aboutSectionRef.current?.querySelector(".about-container");
+                    if (aboutContainer) aboutContainer.classList.add("slide-in");
+                  },
+                },
+              }
+            );
           }
-        );
-      }, triggerRef);
-    })();
+
+          // Recalcular medidas en resize (móviles/teclado virtual)
+          resizeHandler = () => ScrollTrigger.refresh();
+          window.addEventListener("resize", resizeHandler);
+        }, triggerRef);
+      });
+    }
 
     return () => {
-      isMounted = false;
-      ctx?.revert(); // limpia ScrollTriggers/animations
+      mounted = false;
+      if (resizeHandler) window.removeEventListener("resize", resizeHandler);
+      ctx?.revert(); // limpia timelines + ScrollTriggers
     };
   }, []);
 
   return (
     <div id="video-component">
+      {/* Sección del Video con Texto DJ JOSEPE */}
       <div ref={triggerRef} className="video-section">
         <video
           ref={videoRef}
@@ -93,54 +126,127 @@ export default function VideoSection() {
           autoPlay
           muted
           playsInline
+          preload="metadata"
+          poster="/video-poster.jpg"
         />
         <div ref={textContainerRef} className="video-copy">
-          <h5 id="dj" ref={djRef} className={montserrat.className}>
+          <h5 id="dj" className={montserrat.className} style={{ fontWeight: 400 }}>
             DJ
           </h5>
-          <h5 id="josepe" ref={josepeRef} className={montserratBold.className}>
+          <h5 id="josepe" className={montserrat.className} style={{ fontWeight: 700 }}>
             JOSEPE
           </h5>
         </div>
       </div>
 
-      {/* Sección "Sobre Mi" */}
-      <section ref={aboutSectionRef} className="about-section">
-        <div className="about-container">
-          <h2 className="about-title">Sobre Mi</h2>
-          <div className="about-content">
-            <div className="about-text">
-              <p>
-                Soy DJ Josepe, un apasionado de la música electrónica con más de 10 años
-                de experiencia en la escena. Mi carrera comenzó en pequeñas fiestas locales
-                y ha evolucionado hasta presentaciones en los mejores clubs y festivales
-                de la región.
-              </p>
-              <p>
-                Mi estilo se caracteriza por mezclas únicas que combinan diferentes géneros
-                electrónicos, creando experiencias inolvidables para el público. Cada set
-                es una historia musical que cuento a través de los beats y melodías.
-              </p>
-              <p>
-                Mi compromiso es siempre entregar la mejor experiencia sonora, adaptándome
-                al público y al ambiente de cada evento. Creo que la música electrónica
-                tiene el poder de conectar personas y crear momentos mágicos.
-              </p>
-            </div>
-            <div className="about-image">
-              <div className="image-placeholder">
-                <span>📸</span>
-                <p>Foto del DJ</p>
+      {/* —— SOBRE MÍ (compacto) —— */}
+      <div className="sobre-mi-section" ref={aboutSectionRef} style={{
+        opacity: 0,
+        transform: 'translateY(100px)',
+        transition: 'opacity 0.5s ease, transform 0.5s ease'
+      }}>
+        <div className="about-hero d-flex align-items-center justify-content-center text-center py-5">
+          <div className="container">
+            <h1 className="display-4 fw-bold">Sobre Mí</h1>
+            <p className="lead mb-0">Identidad, estilo y directo</p>
+          </div>
+        </div>
+
+        <div className="section bg-light text-dark about-container">
+          <div className="container">
+            {/* Intro breve */}
+            <div className="row mb-5">
+              <div className="col-lg-8 mx-auto text-center">
+                <p className="lead">
+                  Soy <strong>Josepe</strong>, DJ en Barcelona. Combino enfoque <strong>estratégico + artístico</strong> y
+                  crezco de forma <strong>orgánica</strong> en la escena.
+                </p>
               </div>
+            </div>
+
+            {/* Grid de iconos */}
+            <div className="row g-4 about-content">
+              <div className="col-md-6 col-lg-4">
+                <div className="p-4 h-100 rounded shadow-sm text-center bg-white">
+                  <i className="fas fa-record-vinyl fa-2x text-warning mb-3"></i>
+                  <h4 className="fw-bold mb-2">Estilo (3 etapas)</h4>
+                  <ul className="list-unstyled mb-0 small text-start">
+                    <li>🏠 House clásico (2022–23): deep/funky, 120–127 BPM</li>
+                    <li>⚡ Tecno experimental (2023–24): tech/prog industrial</li>
+                    <li>🌍 Fusión actual (2024–25): afro, nu-disco, melodic</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div className="col-md-6 col-lg-4">
+                <div className="p-4 h-100 rounded shadow-sm text-center bg-white">
+                  <i className="fas fa-sliders-h fa-2x text-warning mb-3"></i>
+                  <h4 className="fw-bold mb-2">Equipo & Método</h4>
+                  <p className="mb-0 small">
+                    <strong>CDJ-3000</strong> + <strong>XONE:96</strong>. Técnica cuidada y curiosidad tech
+                    (incluye pruebas con <strong>IA</strong>).
+                  </p>
+                </div>
+              </div>
+
+              <div className="col-md-6 col-lg-4">
+                <div className="p-4 h-100 rounded shadow-sm text-center bg-white">
+                  <i className="fas fa-headphones fa-2x text-warning mb-3"></i>
+                  <h4 className="fw-bold mb-2">Plataformas</h4>
+                  <p className="mb-0 small">
+                    <strong>50+</strong> sets en SoundCloud, nuevas mezclas cada ~<strong>2 meses</strong>,
+                    <strong> 15k+</strong> reproducciones.
+                  </p>
+                </div>
+              </div>
+
+              <div className="col-md-6 col-lg-4">
+                <div className="p-4 h-100 rounded shadow-sm text-center bg-white">
+                  <i className="fas fa-bolt fa-2x text-warning mb-3"></i>
+                  <h4 className="fw-bold mb-2">Directo</h4>
+                  <p className="mb-0 small">
+                    2–3 shows/mes en BCN; eventos como <strong>Latin Underground</strong> y B2B con colectivos locales.
+                  </p>
+                </div>
+              </div>
+
+              <div className="col-md-6 col-lg-4">
+                <div className="p-4 h-100 rounded shadow-sm text-center bg-white">
+                  <i className="fas fa-star fa-2x text-warning mb-3"></i>
+                  <h4 className="fw-bold mb-2">Referentes</h4>
+                  <p className="mb-0 small">
+                    <strong>Honey Dijon</strong>, <strong>Black Coffee</strong>, <strong>Louie Vega</strong>, <strong>Bedouin</strong>.
+                  </p>
+                </div>
+              </div>
+
+              <div className="col-md-6 col-lg-4">
+                <div className="p-4 h-100 rounded shadow-sm text-center bg-white">
+                  <i className="fas fa-chart-line fa-2x text-warning mb-3"></i>
+                  <h4 className="fw-bold mb-2">Estrategia</h4>
+                  <p className="mb-0 small">
+                    Instagram + SoundCloud para el lado artístico; LinkedIn para lo profesional.
+                    Foco en <strong>experiencia en vivo</strong>.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* CTA */}
+            <div className="text-center mt-5">
+              <a href="/contact" className="btn btn-warning btn-lg me-3">
+                <i className="fas fa-envelope me-2"></i> Contacto
+              </a>
+              <a href="/sets" className="btn btn-outline-dark btn-lg">
+                <i className="fas fa-music me-2"></i> Escuchar Sets
+              </a>
             </div>
           </div>
         </div>
-      </section>
+      </div>
+
       <style jsx>{`
-        /* Contenedor principal de la sección de video 
-        overflow: hidden → Si lo quitas: el contenido que se desborde será visible (puede romper el layout)
-        position: relative → Si lo cambias: los elementos position: absolute dentro se posicionarán respecto a otro contenedor
-        height: 200vh → Si lo reduces: la animación de scroll será más corta; si lo aumentas, será más larga */
+        /* —— Sección video —— */
         #video-component .video-section {
           overflow: hidden;
           position: relative;
@@ -148,10 +254,6 @@ export default function VideoSection() {
           height: 200vh;
         }
 
-        /* Video de fondo fijo 
-        position: fixed → Si lo cambias a absolute: el video se moverá con el scroll en lugar de quedarse fijo
-        object-fit: cover → Si lo cambias a contain: el video podría mostrar barras negras; fill lo deformaría
-        z-index: 1 → Si lo subes: el video tapará el texto; si lo bajas, el texto podría no verse*/
         #video-component .video-section video {
           width: 100%;
           height: 100vh;
@@ -160,33 +262,9 @@ export default function VideoSection() {
           top: 0;
           left: 0;
           z-index: 1;
+          pointer-events: none;
         }
 
-        /* Estilos base para los títulos h5 */
-        #video-component h5 {
-          color: #ffffff;
-          letter-spacing: 1vw;
-          margin: 0;
-          transform-origin: center;
-        }
-
-        /* Estilos comentados - versión anterior
-        #video-component #dj {
-          transform: scaleY(5.1);
-          padding: 0 0 5vh 75vw;
-        }
-
-        #video-component #josepe {
-          transform: scaleX(1.2) scaleY(1.45);
-          padding: 0 0 5vh 16vw;
-        } */
-
-        /* Contenedor del texto superpuesto 
-        position: fixed → Si lo cambias: el texto se moverá con el scroll en lugar de mantenerse fijo
-        mix-blend-mode: multiply → Si lo quitas: perderás el efecto de mezcla con el video de fondo
-        background-color: rgb(2, 2, 2) → Si lo cambias: alterará el efecto visual de superposición
-        z-index: 2 → Si lo bajas: el texto quedará detrás del video
-        */  
         #video-component .video-copy {
           height: 100vh;
           position: fixed;
@@ -199,13 +277,19 @@ export default function VideoSection() {
           background-color: rgb(8, 8, 8);
           user-select: none;
           mix-blend-mode: multiply;
-           display: flex;
-         flex-direction: column;
+          display: flex;
+          flex-direction: column;
           justify-content: center;
-          z-index: 2;
+          z-index: 5;
         }
 
-        /* Texto "DJ" - más pequeño y posicionado a la derecha */
+        #video-component h5 {
+          color: #ffffff;
+          letter-spacing: 1vw;
+          margin: 0;
+          transform-origin: center;
+        }
+
         #video-component #dj {
           color: #ffffff;
           font-weight: 400;
@@ -217,7 +301,6 @@ export default function VideoSection() {
           font-size: 13vw;
         }
 
-        /* Texto "JOSEPE" - más grande y posicionado a la izquierda */
         #video-component #josepe {
           color: #ffffff;
           font-weight: 700;
@@ -230,14 +313,12 @@ export default function VideoSection() {
           font-size: 20vw;
         }
 
-        /* Ajustes responsivos para tablets */
         @media (max-width: 768px) {
           #video-component #dj {
             padding-left: 50vw;
             letter-spacing: 2vw;
             font-size: 20vw;
           }
-
           #video-component #josepe {
             padding-left: 10vw;
             letter-spacing: 2vw;
@@ -245,158 +326,152 @@ export default function VideoSection() {
           }
         }
 
-        /* Ajustes responsivos para móviles */
         @media (max-width: 480px) {
           #video-component #dj {
             padding-left: 30vw;
             font-size: 18vw;
           }
-
           #video-component #josepe {
             padding-left: 5vw;
             font-size: 40vw;
           }
         }
 
-        /* Estilos para la sección "Sobre Mi" */
-        #video-component .about-section {
-          min-height: 100vh;
-          background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 4rem 2rem;
-        }
-
-        #video-component .about-container {
-          max-width: 1200px;
-          width: 100%;
-          text-align: center;
-        }
-
-        #video-component .about-title {
-          font-size: 3.5rem;
-          font-weight: 700;
-          color: #ffffff;
-          margin-bottom: 3rem;
-          text-transform: uppercase;
-          letter-spacing: 0.2rem;
+        /* —— Sección sobre mí —— */
+        #video-component .sobre-mi-section {
           position: relative;
+          z-index: 10;
+          background: #ffffff;
+          min-height: 100vh;
+          width: 100%;
+          color: #000000;
         }
 
-        #video-component .about-title::after {
+        #video-component .sobre-mi-section * {
+          color: inherit;
+        }
+
+        .about-hero {
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          color: #fff;
+          position: relative;
+          padding: 6rem 0;
+        }
+
+        .about-hero::before {
           content: '';
           position: absolute;
-          bottom: -10px;
-          left: 50%;
-          transform: translateX(-50%);
-          width: 80px;
-          height: 4px;
-          background: linear-gradient(90deg, #ff6b35, #f7931e);
-          border-radius: 2px;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background:
+            radial-gradient(circle at 20% 80%, rgba(255, 193, 7, 0.1) 0%, transparent 50%),
+            radial-gradient(circle at 80% 20%, rgba(255, 193, 7, 0.05) 0%, transparent 50%);
+          pointer-events: none;
         }
 
-        #video-component .about-content {
-          display: grid;
-          grid-template-columns: 2fr 1fr;
-          gap: 4rem;
-          align-items: center;
-          margin-top: 2rem;
+        .about-container.slide-in {
+          animation: slideInFromLeft 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
         }
 
-        #video-component .about-text {
-          text-align: left;
+        .about-content > * {
+          opacity: 1;
+          transform: translateX(0);
+          transition: all 0.6s ease;
         }
 
-        #video-component .about-text p {
-          font-size: 1.2rem;
-          line-height: 1.8;
-          color: #e0e0e0;
-          margin-bottom: 1.5rem;
-          font-family: ${montserrat.className};
+        .about-container.slide-in .about-content > *:nth-child(1) { animation: slideInContent 0.6s ease 0.2s forwards; }
+        .about-container.slide-in .about-content > *:nth-child(2) { animation: slideInContent 0.6s ease 0.3s forwards; }
+        .about-container.slide-in .about-content > *:nth-child(3) { animation: slideInContent 0.6s ease 0.4s forwards; }
+        .about-container.slide-in .about-content > *:nth-child(4) { animation: slideInContent 0.6s ease 0.5s forwards; }
+        .about-container.slide-in .about-content > *:nth-child(5) { animation: slideInContent 0.6s ease 0.6s forwards; }
+        .about-container.slide-in .about-content > *:nth-child(6) { animation: slideInContent 0.6s ease 0.7s forwards; }
+        .about-container.slide-in .about-content > *:nth-child(7) { animation: slideInContent 0.6s ease 0.8s forwards; }
+        .about-container.slide-in .about-content > *:nth-child(8) { animation: slideInContent 0.6s ease 0.9s forwards; }
+
+        @keyframes slideInFromLeft {
+          from { opacity: 0; transform: translateX(-100%); }
+          to   { opacity: 1; transform: translateX(0); }
         }
 
-        #video-component .about-text p:first-child {
-          font-size: 1.4rem;
-          font-weight: 600;
-          color: #ffffff;
+        @keyframes slideInContent {
+          from { opacity: 0; transform: translateX(-30px); }
+          to   { opacity: 1; transform: translateX(0); }
         }
 
-        #video-component .about-image {
-          display: flex;
-          justify-content: center;
-          align-items: center;
+        .stage-card {
+          background: rgba(255, 255, 255, 0.95);
+          border: 2px solid rgba(255, 193, 7, 0.2);
+          transition: all 0.3s ease;
+        }
+        .stage-card:hover {
+          transform: translateY(-5px);
+          border-color: #ffc107;
+          box-shadow: 0 10px 25px rgba(255, 193, 7, 0.2);
         }
 
-        #video-component .image-placeholder {
-          width: 300px;
-          height: 300px;
-          background: linear-gradient(135deg, #333 0%, #555 100%);
-          border-radius: 50%;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          border: 4px solid #ff6b35;
-          box-shadow: 0 10px 30px rgba(255, 107, 53, 0.3);
+        .stat-card {
+          background: rgba(255, 255, 255, 0.95);
+          border: 2px solid rgba(255, 193, 7, 0.3);
+          transition: all 0.3s ease;
+        }
+        .stat-card:hover {
+          transform: translateY(-5px);
+          border-color: #ffc107;
+          box-shadow: 0 10px 25px rgba(255, 193, 7, 0.2);
         }
 
-        #video-component .image-placeholder span {
-          font-size: 4rem;
+        .platform-stats .stat-card {
+          background: rgba(255, 193, 7, 0.1);
+          border: 1px solid rgba(255, 193, 7, 0.3);
+        }
+        .platform-stats .stat-card:hover {
+          background: rgba(255, 193, 7, 0.2);
+          transform: translateY(-3px);
+        }
+
+        .specialty-card {
+          background: rgba(255, 255, 255, 0.05);
+          border: 1px solid rgba(255, 193, 7, 0.2);
+          transition: all 0.3s ease;
+        }
+        .specialty-card:hover {
+          background: rgba(255, 193, 7, 0.1);
+          border-color: #ffc107;
+          transform: translateY(-5px);
+        }
+
+        .about-content h3 {
+          border-bottom: 2px solid rgba(255, 193, 7, 0.3);
+          padding-bottom: 0.5rem;
+          margin-bottom: 2rem;
+        }
+        .about-content ul li {
+          padding: 0.5rem 0;
+          border-left: 3px solid #ffc107;
+          padding-left: 1rem;
           margin-bottom: 0.5rem;
+          background: rgba(255, 193, 7, 0.05);
         }
+        .about-content strong { color: #ffc107; font-weight: 600; }
 
-        #video-component .image-placeholder p {
-          color: #ffffff;
-          font-size: 1.1rem;
-          font-weight: 600;
-          margin: 0;
-        }
+        .btn-warning { background-color: #ffc107; border-color: #ffc107; color: #000; }
+        .btn-warning:hover { background-color: #e0a800; border-color: #d39e00; color: #000; }
+        .btn-outline-dark { border-color: #343a40; color: #343a40; }
+        .btn-outline-dark:hover { background-color: #343a40; border-color: #343a40; color: #fff; }
 
-        /* Responsive para tablets */
+        .text-warning { color: #ffc107 !important; }
+        .display-6 { font-size: 2.5rem; font-weight: 300; line-height: 1.2; }
+        .section { padding: 80px 0; }
+
         @media (max-width: 768px) {
-          #video-component .about-content {
-            grid-template-columns: 1fr;
-            gap: 2rem;
-          }
-
-          #video-component .about-text {
-            text-align: center;
-          }
-
-          #video-component .about-title {
-            font-size: 2.5rem;
-          }
-
-          #video-component .image-placeholder {
-            width: 250px;
-            height: 250px;
-          }
-        }
-
-        /* Responsive para móviles */
-        @media (max-width: 480px) {
-          #video-component .about-section {
-            padding: 2rem 1rem;
-          }
-
-          #video-component .about-title {
-            font-size: 2rem;
-            margin-bottom: 2rem;
-          }
-
-          #video-component .about-text p {
-            font-size: 1rem;
-          }
-
-          #video-component .image-placeholder {
-            width: 200px;
-            height: 200px;
-          }
-
-          #video-component .image-placeholder span {
-            font-size: 3rem;
-          }
+          .about-content h2 { font-size: 2rem; }
+          .about-content h3 { font-size: 1.5rem; }
+          .stage-card { padding: 1rem; }
+          .platform-stats .col-md-6 { margin-bottom: 1rem; }
+          .display-6 { font-size: 2rem; }
+          .specialty-card { margin-bottom: 30px; }
         }
       `}</style>
     </div>

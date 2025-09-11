@@ -93,6 +93,7 @@ coverage/
 *.tar
 *.zip
 *.mp4
+.next
 
 # Package managers
 package-lock.json

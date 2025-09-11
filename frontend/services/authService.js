@@ -1,106 +1,89 @@
 // services/authService.js
-//
-// Authentication service encapsulating all calls related to user
-// authentication and profile management.  When logging in or
-// refreshing tokens, this service persists the token and user data
-// into localStorage for client-side use.  It relies on the
-// centralized axios instance from api.js.
+// Plain JS auth helper for App Router (client-side).
+// Stores JWT in localStorage. Decodes exp to detect expiry.
+// Exposes: getToken, setToken, clearSession, isSessionExpired, getAuthHeaders, getUser, setUser.
 
-import api from './api';
+function decodeBase64Url(str) {
+  try {
+    const base64 = str.replace(/-/g, '+').replace(/_/g, '/');
+    const json = decodeURIComponent(atob(base64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+}
+
+function parseJwt(token) {
+  if (!token) return null;
+  const parts = token.split('.');
+  if (parts.length < 2) return null;
+  return decodeBase64Url(parts[1]);
+}
+
+export function getToken() {
+  if (typeof window === 'undefined') return null;
+  const token = localStorage.getItem('auth_token');
+  if (!token) return null;
+  if (isSessionExpired(token)) {
+    clearSession();
+    return null;
+  }
+  return token;
+}
+
+export function setToken(token) {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem('auth_token', token);
+  localStorage.setItem('login_time', String(Date.now()));
+  localStorage.setItem('last_activity', String(Date.now()));
+}
+
+export function clearSession() {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem('auth_token');
+  localStorage.removeItem('user');
+  localStorage.removeItem('login_time');
+  localStorage.removeItem('last_activity');
+}
+
+export function isSessionExpired(tokenInput) {
+  const token = tokenInput || (typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null);
+  if (!token) return false;
+  const payload = parseJwt(token);
+  if (!payload || !payload.exp) return false;
+  const nowSec = Math.floor(Date.now() / 1000);
+  return payload.exp <= nowSec;
+}
+
+export function getAuthHeaders() {
+  const t = getToken();
+  return t ? { Authorization: `Bearer ${t}` } : {};
+}
+
+export function getUser() {
+  if (typeof window === 'undefined') return null;
+  const raw = localStorage.getItem('user');
+  try { return raw ? JSON.parse(raw) : null; } catch { return null; }
+}
+
+export function setUser(user) {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem('user', JSON.stringify(user || null));
+}
+
+export function logout() {
+  clearSession();
+}
 
 const authService = {
-  /**
-   * Attempt to authenticate with the provided credentials.  On
-   * success, the returned token and user data are stored in
-   * localStorage.  Errors are propagated to the caller.
-   * @param {Object} credentials { email, password }
-   */
-  async login(credentials) {
-    const res = await api.post('/api/auth/login', credentials);
-    if (res?.token) {
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('auth_token', res.token);
-        localStorage.setItem('user', JSON.stringify(res.user));
-      }
-    }
-    return res;
-  },
-
-  /**
-   * Log out the current user.  Clears stored tokens and optionally
-   * informs the backend.  If the backend responds with an error we
-   * simply ignore it and always clear local state.
-   */
-  async logout() {
-    try {
-      await api.post('/api/auth/logout');
-    } catch (err) {
-      // silence network errors during logout
-      console.error('Logout error', err);
-    } finally {
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('auth_token');
-        localStorage.removeItem('user');
-      }
-    }
-  },
-
-  /**
-   * Refresh the authentication token.  Useful when tokens expire.
-   * Updates the stored token on success.
-   */
-  async refreshToken() {
-    const res = await api.post('/api/auth/refresh');
-    if (res?.token && typeof window !== 'undefined') {
-      localStorage.setItem('auth_token', res.token);
-    }
-    return res;
-  },
-
-  /**
-   * Retrieve the authenticated user's profile information.
-   */
-  async getProfile() {
-    return await api.get('/api/auth/profile');
-  },
-
-  /**
-   * Update the authenticated user's profile.  Accepts an object
-   * containing the fields to update.
-   */
-  async updateProfile(data) {
-    return await api.put('/api/auth/profile', data);
-  },
-
-  /**
-   * Change the authenticated user's password.
-   */
-  async changePassword(data) {
-    return await api.put('/api/auth/change-password', data);
-  },
-
-  /**
-   * Retrieve the stored authentication token.  Returns null if
-   * unavailable.
-   */
-  getToken() {
-    if (typeof window === 'undefined') return null;
-    return localStorage.getItem('auth_token');
-  },
-
-  /**
-   * Retrieve the stored user details as an object, or null if
-   * unavailable.
-   */
-  getUser() {
-    if (typeof window === 'undefined') return null;
-    const userStr = localStorage.getItem('user');
-    try {
-      return userStr ? JSON.parse(userStr) : null;
-    } catch {
-      return null;
-    }
-  },
+  getToken,
+  setToken,
+  clearSession,
+  isSessionExpired,
+  getAuthHeaders,
+  getUser,
+  setUser,
+  logout,
 };
 
 export default authService;

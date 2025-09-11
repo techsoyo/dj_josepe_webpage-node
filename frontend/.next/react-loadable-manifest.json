@@ -1,16 +1,4 @@
 {
-  "components\\public\\VideoSection.js -> gsap": {
-    "id": "components\\public\\VideoSection.js -> gsap",
-    "files": [
-      "static/chunks/_app-pages-browser_node_modules_pnpm_gsap_3_13_0_node_modules_gsap_index_js.js"
-    ]
-  },
-  "components\\public\\VideoSection.js -> gsap/dist/ScrollTrigger": {
-    "id": "components\\public\\VideoSection.js -> gsap/dist/ScrollTrigger",
-    "files": [
-      "static/chunks/_app-pages-browser_node_modules_pnpm_gsap_3_13_0_node_modules_gsap_dist_ScrollTrigger_js.js"
-    ]
-  },
   "node_modules\\.pnpm\\next@15.5.2_react-dom@18.2.0_react@18.2.0__react@18.2.0\\node_modules\\next\\dist\\client\\dev\\hot-reloader\\app\\use-websocket.js -> @vercel/turbopack-ecmascript-runtime/browser/dev/hmr-client/hmr-client.ts": {
     "id": "node_modules\\.pnpm\\next@15.5.2_react-dom@18.2.0_react@18.2.0__react@18.2.0\\node_modules\\next\\dist\\client\\dev\\hot-reloader\\app\\use-websocket.js -> @vercel/turbopack-ecmascript-runtime/browser/dev/hmr-client/hmr-client.ts",
     "files": [

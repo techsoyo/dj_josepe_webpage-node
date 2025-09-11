@@ -71,6 +71,8 @@ const nextConfig = {
     ];
   },
 
+  
+
   // Configuración de compresión
   compress: true,
 

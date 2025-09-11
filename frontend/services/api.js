@@ -1,71 +1,49 @@
 // services/api.js
-//
-// Centralized axios configuration for the Next.js application.  This
-// module creates a singleton axios instance with sensible defaults and
-// interceptors for attaching authentication tokens and handling
-// common error scenarios.  The base URL is derived from the
-// NEXT_PUBLIC_API_URL environment variable if defined, falling back
-// to a local development server.  All responses are unwrapped so
-// downstream code works with the actual payload rather than the
-// axios response object.
+// Centralized axios instance with sane defaults for this Next.js app.
+// Reads base URL from NEXT_PUBLIC_API_BASE (preferred) or NEXT_PUBLIC_API_URL (fallback).
 
 import axios from 'axios';
+import authService from './authService.js';
 
-// Determine API base URL.  Use the public runtime environment
-// variable when available; otherwise default to a local API.  By
-// prefixing with NEXT_PUBLIC we ensure values are exposed to the
-// client.
-const baseURL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '') ||
+const base =
+  (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_API_BASE) ||
+  (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_API_URL) ||
   'http://localhost:4000/api';
 
-// Create a dedicated axios instance.  Setting a timeout prevents
-// requests from hanging indefinitely.
 const api = axios.create({
-  baseURL,
-  timeout: 10000,
+  baseURL: base,
+  withCredentials: false,
   headers: {
     'Content-Type': 'application/json',
-    Accept: 'application/json',
   },
+  timeout: 20000,
 });
 
-// Attach bearer token from localStorage (client side only).  This
-// interceptor runs before each request.  When rendering on the
-// server, localStorage is undefined so we guard access accordingly.
-api.interceptors.request.use(
-  (config) => {
-    if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('auth_token');
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
-    }
-    return config;
-  },
-  (error) => Promise.reject(error),
-);
+// Attach token
+api.interceptors.request.use((config) => {
+  const headers = authService.getAuthHeaders();
+  config.headers = { ...(config.headers || {}), ...headers };
+  // Avoid caching on authenticated endpoints
+  if (headers.Authorization) {
+    config.headers['Cache-Control'] = 'no-store';
+    config.headers['Pragma'] = 'no-cache';
+  }
+  return config;
+});
 
-// Unwrap response data and handle common error codes globally.  In
-// case of 401 we clear any stored credentials and redirect to the
-// admin login page.  Other status codes can be handled here as
-// needed.
+// Normalize responses and handle 401
 api.interceptors.response.use(
-  (response) => response.data,
+  (resp) => resp.data ?? resp,
   (error) => {
-    if (error?.response) {
-      const { status } = error.response;
-      if (status === 401) {
-        if (typeof window !== 'undefined') {
-          localStorage.removeItem('auth_token');
-          localStorage.removeItem('user');
-          // Force redirect to login to obtain a new session
-          window.location.href = '/admin/login';
-        }
+    const status = error?.response?.status;
+    if (status === 401) {
+      if (typeof window !== 'undefined') {
+        authService.clearSession();
+        window.location.href = '/admin/login';
       }
     }
     return Promise.reject(error);
-  },
+  }
 );
 
 export default api;

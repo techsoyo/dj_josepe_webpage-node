@@ -43,9 +43,6 @@ export default function Navbar() {
 
             {/* Enlaces a páginas separadas */}
             <li className="nav-item">
-              <Link href="/about" className={`nav-link spectacular-link${pathname === '/about' ? ' active' : ''}`}>Sobre&nbsp;Mí</Link>
-            </li>
-            <li className="nav-item">
               <Link href="/sets" className={`nav-link spectacular-link${pathname === '/sets' ? ' active' : ''}`}>Sets</Link>
             </li>
             <li className="nav-item">

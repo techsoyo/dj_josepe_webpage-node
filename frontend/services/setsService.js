@@ -19,24 +19,76 @@ const setsService = {
     return await api.get(`/api/sets${qs ? `?${qs}` : ''}`);
   },
 
+  /**
+   * Retrieve all sets including unpublished ones (for admin)
+   */
+  async getAllSets(includeUnpublished = false) {
+    try {
+      const endpoint = includeUnpublished ? '/api/sets/admin' : '/api/sets';
+      const response = await api.get(endpoint);
+      return response.data || response;
+    } catch (error) {
+      console.error('Error fetching sets:', error);
+      throw new Error('Error al obtener los sets');
+    }
+  },
+
   /** Retrieve a single set by its identifier. */
   async getSet(id) {
-    return await api.get(`/api/sets/${id}`);
+    try {
+      const response = await api.get(`/api/sets/${id}`);
+      return response.data || response;
+    } catch (error) {
+      console.error('Error fetching set:', error);
+      throw new Error('Error al obtener el set');
+    }
   },
 
   /** Create a new set.  Accepts a data object describing the set. */
   async createSet(data) {
-    return await api.post('/api/sets', data);
+    try {
+      const response = await api.post('/api/sets', data);
+      return response.data || response;
+    } catch (error) {
+      console.error('Error creating set:', error);
+      const message = error.response?.data?.message || 'Error al crear el set';
+      throw new Error(message);
+    }
   },
 
   /** Update an existing set. */
   async updateSet(id, data) {
-    return await api.put(`/api/sets/${id}`, data);
+    try {
+      const response = await api.put(`/api/sets/${id}`, data);
+      return response.data || response;
+    } catch (error) {
+      console.error('Error updating set:', error);
+      const message = error.response?.data?.message || 'Error al actualizar el set';
+      throw new Error(message);
+    }
   },
 
   /** Delete a set by its identifier. */
   async deleteSet(id) {
-    return await api.delete(`/api/sets/${id}`);
+    try {
+      await api.delete(`/api/sets/${id}`);
+      return true;
+    } catch (error) {
+      console.error('Error deleting set:', error);
+      const message = error.response?.data?.message || 'Error al eliminar el set';
+      throw new Error(message);
+    }
+  },
+
+  /** Toggle published status of a set */
+  async togglePublished(id, published) {
+    try {
+      const response = await api.patch(`/api/sets/${id}/publish`, { published });
+      return response.data || response;
+    } catch (error) {
+      console.error('Error toggling published status:', error);
+      throw new Error('Error al cambiar el estado de publicación');
+    }
   },
 
   /**

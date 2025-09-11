@@ -1,5 +1,6 @@
+
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import styles from '../styles/minimalist.module.css'
 
 export default function ContactForm() {
@@ -14,6 +15,7 @@ export default function ContactForm() {
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitMessage, setSubmitMessage] = useState('')
+  const [isError, setIsError] = useState(false)
 
   const handleInputChange = (e) => {
     const { name, value } = e.target
@@ -26,11 +28,27 @@ export default function ContactForm() {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setIsSubmitting(true)
+    setSubmitMessage('')
+    setIsError(false)
 
-    // Simular envío del formulario
-    setTimeout(() => {
+    try {
+      // Simulate API call
+      await new Promise(resolve => setTimeout(resolve, 2000))
+
+      // In a real application, you would send formData to your backend here
+      // const response = await fetch('/api/contact', {
+      //   method: 'POST',
+      //   headers: {
+      //     'Content-Type': 'application/json',
+      //   },
+      //   body: JSON.stringify(formData),
+      // });
+
+      // if (!response.ok) {
+      //   throw new Error('Failed to send message');
+      // }
+
       setSubmitMessage('¡Mensaje enviado exitosamente! Nos pondremos en contacto pronto.')
-      setIsSubmitting(false)
       setFormData({
         name: '',
         email: '',
@@ -39,23 +57,27 @@ export default function ContactForm() {
         location: '',
         message: ''
       })
-    }, 2000)
+    } catch (error) {
+      console.error('Error submitting form:', error)
+      setSubmitMessage('Hubo un error al enviar tu mensaje. Por favor, inténtalo de nuevo.')
+      setIsError(true)
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
     <div className={styles.container}>
-      {/* <div className={styles.introWhiteWrapper}>
-        <p className={styles.introWhiteText}>Ponte en contacto conmigo para tus eventos DJ.</p>
-      </div> */}
       <div className={styles.formCard}>
         <div className={styles.form}>
           <h2 className={styles.title}>Contáctame</h2>
 
           <form onSubmit={handleSubmit} className={styles.formInner}>
             <div className={styles.formGrid}>
+              {/* Datos personales agrupados */}
               <div className={styles.formField}>
                 <label htmlFor="name" className={styles.label}>
-                  Nombre Completo *
+                  NOMBRE COMPLETO *
                 </label>
                 <input
                   type="text"
@@ -71,7 +93,7 @@ export default function ContactForm() {
 
               <div className={styles.formField}>
                 <label htmlFor="email" className={styles.label}>
-                  Correo Electrónico *
+                  CORREO ELECTRÓNICO *
                 </label>
                 <input
                   type="email"
@@ -85,9 +107,10 @@ export default function ContactForm() {
                 />
               </div>
 
+              {/* Datos del evento agrupados y reordenados */}
               <div className={styles.formField}>
                 <label htmlFor="eventType" className={styles.label}>
-                  Tipo de Evento
+                  TIPO DE EVENTO
                 </label>
                 <select
                   id="eventType"
@@ -108,7 +131,7 @@ export default function ContactForm() {
 
               <div className={styles.formField}>
                 <label htmlFor="date" className={styles.label}>
-                  Fecha del Evento
+                  FECHA DEL EVENTO
                 </label>
                 <input
                   type="date"
@@ -122,7 +145,7 @@ export default function ContactForm() {
 
               <div className={`${styles.formField} ${styles.colSpan2}`}>
                 <label htmlFor="location" className={styles.label}>
-                  Ubicación
+                  UBICACIÓN
                 </label>
                 <input
                   type="text"
@@ -135,9 +158,10 @@ export default function ContactForm() {
                 />
               </div>
 
+              {/* Mensaje al final con más espacio */}
               <div className={`${styles.formField} ${styles.colSpan2}`}>
                 <label htmlFor="message" className={styles.label}>
-                  Mensaje Detallado *
+                  MENSAJE DETALLADO *
                 </label>
                 <textarea
                   id="message"
@@ -145,7 +169,7 @@ export default function ContactForm() {
                   value={formData.message}
                   onChange={handleInputChange}
                   className={styles.textarea}
-                  rows="4"
+                  rows="3"
                   required
                   placeholder="Cuéntanos sobre tu evento, estilo musical preferido, duración, etc."
                 />
@@ -163,15 +187,15 @@ export default function ContactForm() {
             </div>
 
             {submitMessage && (
-              <div className={styles.submitMessage}>
+              <div className={`${styles.submitMessage} ${isError ? styles.errorMessage : styles.successMessage}`}>
                 {submitMessage}
               </div>
             )}
           </form>
-
-
         </div>
       </div>
     </div>
   )
 }
+
+

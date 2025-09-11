@@ -17,6 +17,8 @@ import eventsRouter from "./routes/events.js";
 import setsRouter from "./routes/sets.js";
 import authRouter from "./routes/auth.js";
 import blogRouter from "./routes/blog.js";
+import testimonialsRouter from "./routes/testimonials.js";
+import dashboardRouter from "./routes/admin/dashboard.js";
 
 // Importar middleware de seguridad
 import {
@@ -61,13 +63,16 @@ app.use(cors({
 
     const allowedOrigins = [
       'http://localhost:3000',
+      'http://localhost:3001', // Agregado para puerto alternativo
       'http://127.0.0.1:3000',
+      'http://127.0.0.1:3001', // Agregado para puerto alternativo
       process.env.FRONTEND_URL
     ].filter(Boolean);
 
     if (allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
+      console.log('❌ CORS: Origin no permitido:', origin);
       callback(new Error('Not allowed by CORS'));
     }
   },
@@ -113,6 +118,8 @@ app.use("/api/events", cacheControl(600), eventsRouter); // 10 minutos cache
 app.use("/api/sets", cacheControl(3600), setsRouter); // 1 hora cache
 app.use("/api/auth", authRouter); // Sin cache para autenticación
 app.use("/api/blog", cacheControl(900), blogRouter); // 15 minutos cache
+app.use("/api/testimonials", cacheControl(1800), testimonialsRouter); // 30 minutos cache
+app.use("/api/admin/dashboard", dashboardRouter); // Sin cache para dashboard admin
 
 // Rutas de compatibilidad (mantener para no romper frontend existente)
 app.get("/api/posts", cacheControl(3600), async (req, res) => {

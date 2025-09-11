@@ -65,6 +65,70 @@ router.get("/", validatePagination, async (req, res) => {
   }
 });
 
+// GET /api/events/admin - Obtener todos los eventos (para admin)
+router.get("/admin", async (req, res) => {
+  try {
+    const events = await prisma.event.findMany({
+      orderBy: { date: 'desc' },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        venue: true,
+        address: true,
+        date: true,
+        time: true,
+        price: true,
+        ticketUrl: true,
+        imageUrl: true,
+        published: true,
+        createdAt: true,
+        updatedAt: true
+      }
+    });
+
+    res.json(events);
+  } catch (err) {
+    console.error("Error fetching events for admin:", err);
+    res.status(500).json({ error: "internal_error" });
+  }
+});
+
+// GET /api/events/upcoming - Obtener eventos próximos
+router.get("/upcoming", async (req, res) => {
+  try {
+    const { limit = 10 } = req.query;
+    const now = new Date();
+
+    const events = await prisma.event.findMany({
+      where: {
+        published: true,
+        date: { gte: now }
+      },
+      orderBy: { date: 'asc' },
+      take: parseInt(limit),
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        venue: true,
+        address: true,
+        date: true,
+        time: true,
+        price: true,
+        ticketUrl: true,
+        imageUrl: true,
+        createdAt: true
+      }
+    });
+
+    res.json(events);
+  } catch (err) {
+    console.error("Error fetching upcoming events:", err);
+    res.status(500).json({ error: "internal_error" });
+  }
+});
+
 // GET /api/events/:id - Obtener evento específico
 router.get("/:id", validateId, async (req, res) => {
   try {
@@ -227,6 +291,28 @@ router.delete("/:id", validateId, async (req, res) => {
     }
 
     console.error("Error deleting event:", err);
+    res.status(500).json({ error: "internal_error" });
+  }
+});
+
+// PATCH /api/events/:id/publish - Toggle published status
+router.patch("/:id/publish", validateId, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const { published } = req.body;
+
+    const event = await prisma.event.update({
+      where: { id },
+      data: { published: Boolean(published) }
+    });
+
+    res.json(event);
+  } catch (err) {
+    if (err.code === 'P2025') {
+      return res.status(404).json({ error: "Event not found" });
+    }
+
+    console.error("Error updating published status:", err);
     res.status(500).json({ error: "internal_error" });
   }
 });

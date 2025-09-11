@@ -3,10 +3,20 @@
 import { useAuth } from '../../hooks/useAuth';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+import SessionAlert from './SessionAlert';
+import SessionCleaner from './SessionCleaner';
 
 export default function AdminLayout({ children }) {
   const { user, logout, loading } = useAuth();
   const router = useRouter();
+
+  // Manejar redirección en useEffect para evitar el error de setState durante render
+  useEffect(() => {
+    if (!loading && !user) {
+      router.push('/admin/login');
+    }
+  }, [user, loading, router]);
 
   const handleLogout = () => {
     logout();
@@ -22,12 +32,15 @@ export default function AdminLayout({ children }) {
   }
 
   if (!user) {
-    router.push('/admin/login');
-    return null;
+    return null; // No renderizar nada mientras se redirige
   }
 
   return (
     <div className="min-h-screen bg-gray-900 text-white">
+      {/* Componentes de seguridad de sesión */}
+      <SessionAlert />
+      <SessionCleaner />
+
       {/* Header */}
       <header className="bg-gray-800 border-b border-gray-700">
         <div className="container mx-auto px-4 py-4">

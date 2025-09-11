@@ -3,7 +3,7 @@
  * is displayed.  It keeps the dark theme consistent with the rest of
  * the site.
  */
-export default function NotFoundPage() {
+const NotFoundPage = () => {
   return (
     <div className="section bg-dark text-light">
       <div className="container text-center">
@@ -15,4 +15,6 @@ export default function NotFoundPage() {
       </div>
     </div>
   );
-}
+};
+
+export default NotFoundPage;

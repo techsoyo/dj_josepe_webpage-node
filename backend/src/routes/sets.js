@@ -23,6 +23,24 @@ router.get("/", async (req, res) => {
   }
 });
 
+// GET /api/sets/admin - Obtener todos los sets (para admin)
+router.get("/admin", async (req, res) => {
+  try {
+    const sets = await prisma.musicSet.findMany({
+      include: {
+        tracks: {
+          orderBy: { position: "asc" }
+        }
+      },
+      orderBy: { createdAt: "desc" }
+    });
+    res.json(sets);
+  } catch (err) {
+    console.error("Error fetching sets:", err);
+    res.status(500).json({ error: "internal_error" });
+  }
+});
+
 // GET /api/sets/:id - Obtener set específico
 router.get("/:id", async (req, res) => {
   try {
@@ -193,6 +211,24 @@ router.delete("/:id", async (req, res) => {
     res.json({ ok: true });
   } catch (err) {
     console.error("Error deleting set:", err);
+    res.status(500).json({ error: "internal_error" });
+  }
+});
+
+// PATCH /api/sets/:id/publish - Toggle published status
+router.patch("/:id/publish", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const { published } = req.body;
+
+    const set = await prisma.musicSet.update({
+      where: { id },
+      data: { published: Boolean(published) }
+    });
+
+    res.json(set);
+  } catch (err) {
+    console.error("Error updating published status:", err);
     res.status(500).json({ error: "internal_error" });
   }
 });
